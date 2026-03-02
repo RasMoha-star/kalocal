@@ -18,12 +18,11 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
   String? _error;
   
   // Cart
-  final Map<int, int> _cart = {}; // itemId -> quantity
+  final Map<int, int> _cart = {};
 
   @override
   void initState() {
     super.initState();
-    print('🟢 VendorMenuScreen initialized for: ${widget.vendor.businessName}');
     _loadMenu();
   }
 
@@ -34,12 +33,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
     });
 
     try {
-      print('🔄 Loading menu for vendor ID: ${widget.vendor.id}');
-      
       final menu = await ApiService.getVendorMenu(widget.vendor.id);
-      
-      print('✅ Received ${menu.length} menu items');
-      print('📦 Menu data: $menu');
       
       if (menu.isEmpty) {
         setState(() {
@@ -50,7 +44,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
         return;
       }
       
-      // Categorize menu items
       final categorized = <String, List<Map<String, dynamic>>>{};
       
       for (var item in menu) {
@@ -61,19 +54,20 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
         categorized[category]!.add(item);
       }
       
-      setState(() {
-        _menuItems = menu;
-        _categorizedItems = categorized;
-        _isLoading = false;
-      });
-      
-      print('✅ Categorized into ${categorized.length} categories');
+      if (mounted) {
+        setState(() {
+          _menuItems = menu;
+          _categorizedItems = categorized;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      print('❌ Error loading menu: $e');
-      setState(() {
-        _error = 'Failed to load menu: $e';
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = 'Failed to load menu';
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -126,6 +120,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               widget.vendor.businessName,
@@ -163,15 +158,12 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
         actions: [
-          // Cart button
           Stack(
             children: [
               IconButton(
                 icon: const Icon(Icons.shopping_cart),
                 onPressed: _getCartItemCount() > 0
-                    ? () {
-                        _showCartBottomSheet();
-                      }
+                    ? _showCartBottomSheet
                     : null,
               ),
               if (_getCartItemCount() > 0)
@@ -211,7 +203,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                   ? _buildEmptyMenu()
                   : _buildMenuList(),
       
-      // Bottom bar with cart total (if items in cart)
       bottomNavigationBar: _getCartItemCount() > 0
           ? Container(
               padding: const EdgeInsets.all(16),
@@ -219,7 +210,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.grey.withOpacity(0.3),
+                    color: Colors.grey.withValues(alpha: 0.3),
                     spreadRadius: 1,
                     blurRadius: 5,
                     offset: const Offset(0, -3),
@@ -253,9 +244,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                       ),
                     ),
                     ElevatedButton(
-                      onPressed: () {
-                        _showCartBottomSheet();
-                      },
+                      onPressed: _showCartBottomSheet,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
@@ -275,10 +264,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
   }
 
   Widget _buildMenuList() {
-    if (_categorizedItems.isEmpty) {
-      return _buildEmptyMenu();
-    }
-    
     return ListView(
       children: _categorizedItems.entries.map((entry) {
         return _buildCategorySection(entry.key, entry.value);
@@ -300,7 +285,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
             ),
           ),
         ),
-        ...items.map((item) => _buildMenuItem(item)).toList(),
+        ...items.map((item) => _buildMenuItem(item)),
       ],
     );
   }
@@ -319,7 +304,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Item image placeholder
             Container(
               width: 60,
               height: 60,
@@ -330,11 +314,10 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
               child: const Icon(Icons.fastfood, color: Colors.grey),
             ),
             const SizedBox(width: 12),
-            
-            // Item details
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     itemName,
@@ -366,8 +349,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                 ],
               ),
             ),
-            
-            // Quantity controls
             Container(
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.grey.shade300),
@@ -376,7 +357,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Minus button
                   InkWell(
                     onTap: quantity > 0 ? () => _removeFromCart(itemId) : null,
                     child: Container(
@@ -395,8 +375,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                       ),
                     ),
                   ),
-                  
-                  // Quantity
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Text(
@@ -407,8 +385,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                       ),
                     ),
                   ),
-                  
-                  // Plus button
                   InkWell(
                     onTap: () => _addToCart(itemId, itemName, itemPrice),
                     child: Container(
@@ -453,7 +429,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
             ),
             child: Column(
               children: [
-                // Handle bar
                 Container(
                   margin: const EdgeInsets.only(top: 8),
                   width: 40,
@@ -463,8 +438,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                
-                // Header
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -495,8 +468,6 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                     ],
                   ),
                 ),
-                
-                // Cart items list
                 Expanded(
                   child: ListView.builder(
                     controller: scrollController,
@@ -510,15 +481,13 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
                     },
                   ),
                 ),
-                
-                // Total and checkout
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.grey.withOpacity(0.1),
+                        color: Colors.grey.withValues(alpha: 0.1),
                         spreadRadius: 1,
                         blurRadius: 5,
                         offset: const Offset(0, -3),
@@ -600,6 +569,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   item['name'],
@@ -669,7 +639,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'M-Pesa payment will be implemented next!',
+              'M-Pesa payment coming soon!',
               style: TextStyle(color: Colors.green),
             ),
           ],
@@ -681,8 +651,8 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(context); // Close dialog
-              Navigator.pop(context); // Close bottom sheet
+              Navigator.pop(context);
+              Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Checkout coming soon!'),
@@ -744,9 +714,7 @@ class _VendorMenuScreenState extends State<VendorMenuScreen> {
           ),
           const SizedBox(height: 24),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
               foregroundColor: Colors.white,

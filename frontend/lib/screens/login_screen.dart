@@ -21,9 +21,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Roles
   final List<Map<String, dynamic>> roles = [
-    {'value': 'customer', 'label': 'Customer', 'icon': Icons.shopping_bag},
-    {'value': 'vendor', 'label': 'Vendor', 'icon': Icons.store},
-    {'value': 'rider', 'label': 'Rider', 'icon': Icons.delivery_dining},
+    {'value': 'customer', 'label': 'I want to order', 'icon': Icons.shopping_bag},
+    {'value': 'vendor', 'label': 'I own a hotel', 'icon': Icons.store},
+    {'value': 'rider', 'label': 'I want to deliver', 'icon': Icons.delivery_dining},
   ];
 
   Future<void> _requestOTP() async {

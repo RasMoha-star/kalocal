@@ -193,3 +193,27 @@ class ApiService {
     }
   }
 }
+// Create order
+static Future<Map<String, dynamic>> createOrder(Map<String, dynamic> orderData) async {
+  try {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/orders/'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(orderData),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception('Failed to create order: ${response.statusCode}');
+    }
+  } catch (e) {
+    throw Exception('Failed to create order');
+  }
+}
